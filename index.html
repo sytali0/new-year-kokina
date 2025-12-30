@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sana Özel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #020a05;
+            --kokina-red: #d00000;
+            --kokina-highlight: #ff4d6d;
+            --gold: #ffd700;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background: radial-gradient(circle at center, #0f2e1c 0%, #000000 100%);
+            color: #ecfdf5;
+            font-family: 'Playfair Display', serif;
+            overflow: hidden; /* Scroll engellendi, tek sahne */
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* SVG Styles */
+        #wreathSvg {
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.8));
+        }
+
+        .branch-path {
+            stroke-dasharray: 1200;
+            stroke-dashoffset: 1200;
+            transition: stroke-dashoffset 3s ease-in-out;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+        }
+
+        .leaf-group {
+            transform-origin: center;
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .flower-group {
+            transform-origin: center;
+            opacity: 0;
+            transition: all 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .berry-group {
+            transform-origin: center;
+            opacity: 0;
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Text Animations */
+        .message-container {
+            position: absolute;
+            z-index: 20;
+            text-align: center;
+            pointer-events: none; /* Mouse events pass through to canvas if needed */
+        }
+
+        .fade-in-text {
+            opacity: 0;
+            transform: translateY(15px);
+            animation: textReveal 2s ease-out forwards;
+        }
+
+        @keyframes textReveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Particle Canvas */
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.5s ease;
+        }
+        
+        /* Shimmer effect for text */
+        .shimmer {
+            background: linear-gradient(to right, #bf953f, #fcf6ba, #b38728, #fbf5b7, #aa771c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 200% auto;
+            animation: shine 5s linear infinite;
+        }
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="text-[#fcf6ba] text-xl font-light tracking-[0.3em] opacity-60">HAZIRLANIYOR...</div>
+    </div>
+
+    <!-- Background Particles -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Main Composition -->
+    <div class="relative w-full h-full flex items-center justify-center z-10">
+        
+        <!-- SVG Container -->
+        <svg id="wreathSvg" class="absolute w-[95vmin] h-[95vmin] max-w-[900px] max-h-[900px] overflow-visible" viewBox="0 0 800 800">
+            <defs>
+                <!-- Realistic Leaf Gradient: Darker base, lighter tip, subtle vein simulation -->
+                <linearGradient id="leafGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" style="stop-color:#0d2818; stop-opacity:1" />
+                    <stop offset="50%" style="stop-color:#1b4332; stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#2d6a4f; stop-opacity:1" />
+                </linearGradient>
+
+                <!-- Realistic Berry Gradient: Glossy look -->
+                <radialGradient id="berryGrad" cx="35%" cy="35%" r="65%">
+                    <stop offset="0%" style="stop-color:#ff8fa3; stop-opacity:1" /> <!-- Highlight -->
+                    <stop offset="20%" style="stop-color:#e01e37; stop-opacity:1" /> <!-- Main Red -->
+                    <stop offset="100%" style="stop-color:#640d14; stop-opacity:1" /> <!-- Shadow -->
+                </radialGradient>
+
+                <!-- Flower Gradient for subtle depth -->
+                <radialGradient id="flowerGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" style="stop-color:#ffffff; stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#f0f0f0; stop-opacity:1" />
+                </radialGradient>
+
+                <!-- Specular Highlight for extra gloss -->
+                <filter id="gloss" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="1" result="blur"/>
+                    <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                </filter>
+            </defs>
+
+            <g id="branchesLayer"></g>
+            <g id="leavesLayer"></g>
+            <g id="flowersLayer"></g>
+            <g id="berriesLayer"></g>
+        </svg>
+
+        <!-- Message Center -->
+        <div class="message-container flex flex-col items-center justify-center p-4">
+            <div class="fade-in-text" style="animation-delay: 3.5s;">
+                <p class="font-['Alex_Brush'] text-3xl md:text-4xl text-[#40916c] mb-2 opacity-80">Senin İçin</p>
+            </div>
+            <div class="fade-in-text" style="animation-delay: 4.5s;">
+                <h1 class="shimmer font-['Cinzel'] text-4xl md:text-6xl lg:text-7xl font-bold tracking-wider leading-tight">
+                    İYİ SENELER
+                </h1>
+            </div>
+            <div class="fade-in-text" style="animation-delay: 5.5s;">
+                <p class="font-['Playfair_Display'] italic text-gray-400 text-sm md:text-lg mt-4 max-w-xs leading-relaxed">
+                    Yeni yıl sana hep güzel şeyler getirsin. Bazıları zaten güzel.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. Loader ---
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('loader');
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    initScene();
+                }, 1000);
+            }, 800);
+        });
+
+        // --- 2. Enhanced Particle System (Magic Dust) ---
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2; 
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.speedY = (Math.random() - 0.5) * 0.3;
+                this.alpha = 0;
+                this.life = Math.random() * 100;
+                this.maxLife = 200 + Math.random() * 100;
+                this.phase = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life++;
+                this.phase += 0.05;
+
+                // Twinkle effect
+                this.alpha = (Math.sin(this.phase) + 1) / 2 * 0.5;
+
+                if (this.life > this.maxLife) this.reset();
+                
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(255, 230, 150, ${this.alpha})`;
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = "white";
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function initParticles() {
+            for(let i=0; i<80; i++) particles.push(new Particle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateParticles);
+        }
+
+        // --- 3. Realistic Wreath Generation ---
+        
+        function initScene() {
+            generateRealisticWreath();
+            initParticles();
+            animateParticles();
+        }
+
+        function generateRealisticWreath() {
+            const branchesLayer = document.getElementById('branchesLayer');
+            const leavesLayer = document.getElementById('leavesLayer');
+            const berriesLayer = document.getElementById('berriesLayer');
+            const flowersLayer = document.getElementById('flowersLayer');
+            
+            const centerX = 400;
+            const centerY = 400;
+            const radius = 300;
+            const branchCount = 12; 
+
+            for (let i = 0; i < branchCount; i++) {
+                const angle = (i / branchCount) * Math.PI * 2;
+                
+                // --- Branch Logic (Thicker, darker, more organic) ---
+                const startX = centerX + Math.cos(angle) * (radius - 60);
+                const startY = centerY + Math.sin(angle) * (radius - 60);
+                
+                // End point varies slightly to create overlapping layers
+                const endVar = (Math.random() * 0.2) + 1.1; 
+                const endAngle = angle + (Math.PI * 2 / branchCount) * endVar;
+                const endX = centerX + Math.cos(endAngle) * radius;
+                const endY = centerY + Math.sin(endAngle) * radius;
+
+                // Control points for Beizer curve
+                const cp1X = centerX + Math.cos(angle + 0.2) * (radius + 20);
+                const cp1Y = centerY + Math.sin(angle + 0.2) * (radius + 20);
+                const cp2X = centerX + Math.cos(endAngle - 0.2) * (radius + 20);
+                const cp2Y = centerY + Math.sin(endAngle - 0.2) * (radius + 20);
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                const d = `M ${startX} ${startY} C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${endX} ${endY}`;
+                path.setAttribute("d", d);
+                path.setAttribute("class", "branch-path");
+                path.setAttribute("stroke", "#1e3323"); // Very dark organic green/brown
+                path.setAttribute("stroke-width", Math.random() * 2 + 2); // Varying thickness
+                path.setAttribute("stroke-linecap", "round");
+                path.setAttribute("fill", "none");
+                branchesLayer.appendChild(path);
+
+                // --- Leaf Logic (Ruscus Shape - Pointy and stiff) ---
+                const leafCount = 8; // Dense leaves
+                for(let j=0; j<leafCount; j++) {
+                    const t = j / leafCount;
+                    // Bezier interpolation
+                    const u = 1 - t;
+                    const tt = t * t;
+                    const uu = u * u;
+                    const uuu = uu * u;
+                    const ttt = tt * t;
+
+                    // Calculate point on curve
+                    const lx = uuu * startX + 3 * uu * t * cp1X + 3 * u * tt * cp2X + ttt * endX;
+                    const ly = uuu * startY + 3 * uu * t * cp1Y + 3 * u * tt * cp2Y + ttt * endY;
+
+                    // Rotation based on angle to center + randomness
+                    const angleToCenter = Math.atan2(ly - centerY, lx - centerX);
+                    const baseRot = angleToCenter * 180 / Math.PI;
+                    const randomRot = (Math.random() * 60) - 30; // Random spread
+                    const finalRot = baseRot + 90 + randomRot;
+
+                    const leafGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    leafGroup.setAttribute("class", "leaf-group");
+                    leafGroup.setAttribute("transform", `translate(${lx}, ${ly}) rotate(${finalRot}) scale(0)`);
+                    
+                    // Stagger animation
+                    const delay = (i * 150) + (j * 80) + 500;
+                    leafGroup.style.transitionDelay = `${delay}ms`;
+
+                    // Create Leaf Shape
+                    const leaf = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    // Ruscus leaf shape: Ovoid but very pointy at top
+                    leaf.setAttribute("d", "M 0 0 C 8 -5, 12 -15, 0 -35 C -12 -15, -8 -5, 0 0");
+                    leaf.setAttribute("fill", "url(#leafGrad)");
+                    leaf.setAttribute("stroke", "#0f2e1c");
+                    leaf.setAttribute("stroke-width", "0.5");
+                    
+                    // Central Vein
+                    const vein = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    vein.setAttribute("d", "M 0 0 Q 0 -15 0 -30");
+                    vein.setAttribute("stroke", "rgba(0,0,0,0.2)");
+                    vein.setAttribute("stroke-width", "1");
+                    vein.setAttribute("fill", "none");
+
+                    leafGroup.appendChild(leaf);
+                    leafGroup.appendChild(vein);
+                    leavesLayer.appendChild(leafGroup);
+
+                    // --- Flower Logic (White, 5 petals) ---
+                    // Random chance to appear instead of or alongside berries
+                    if (Math.random() > 0.3) { // Oran 0.65'ten 0.3'e düşürüldü (Daha sık çıkacak)
+                        const flowerGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                        flowerGroup.setAttribute("class", "flower-group");
+                        
+                        // Position slightly offset from leaf base, closer to center of leaf sometimes
+                        const fx = lx + (Math.random() * 15 - 7.5);
+                        const fy = ly + (Math.random() * 15 - 7.5);
+                        
+                        // Random rotation for flower itself
+                        const fRot = Math.random() * 360;
+
+                        flowerGroup.setAttribute("transform", `translate(${fx}, ${fy}) rotate(${fRot}) scale(0)`);
+                        flowerGroup.style.transitionDelay = `${delay + 400}ms`; // Slightly faster than berries
+
+                        // 5 Petals
+                        for(let p=0; p<5; p++) {
+                            const petal = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                            petal.setAttribute("cx", 0);
+                            petal.setAttribute("cy", -5); // Offset from center
+                            petal.setAttribute("rx", 2.5);
+                            petal.setAttribute("ry", 5);
+                            petal.setAttribute("fill", "url(#flowerGrad)");
+                            petal.setAttribute("transform", `rotate(${p * 72})`);
+                            flowerGroup.appendChild(petal);
+                        }
+                        
+                        // Golden Center
+                        const center = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                        center.setAttribute("r", 2);
+                        center.setAttribute("fill", "#ffd700"); 
+                        flowerGroup.appendChild(center);
+
+                        flowersLayer.appendChild(flowerGroup);
+                    }
+
+                    // --- Berry Logic (Clustered on leaves) ---
+                    // Kokina berries are usually tied in bunches or sit on the leaf axis
+                    if (Math.random() > 0.45) {
+                        const berryGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                        berryGroup.setAttribute("class", "berry-group");
+                        // Place berry near base of leaf
+                        berryGroup.setAttribute("transform", `translate(${lx + (Math.random()*10-5)}, ${ly + (Math.random()*10-5)}) scale(0)`);
+                        berryGroup.style.transitionDelay = `${delay + 800}ms`; // Appear after leaves
+
+                        // Create cluster of 2-3 berries
+                        const clusterSize = 1 + Math.floor(Math.random() * 3);
+                        
+                        for(let b=0; b<clusterSize; b++) {
+                            const berry = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                            const bx = (Math.random() * 12) - 6;
+                            const by = (Math.random() * 12) - 6;
+                            berry.setAttribute("cx", bx);
+                            berry.setAttribute("cy", by);
+                            berry.setAttribute("r", 5 + Math.random() * 2);
+                            berry.setAttribute("fill", "url(#berryGrad)");
+                            
+                            // High gloss reflection (tiny white dot)
+                            const shine = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                            shine.setAttribute("cx", bx - 2);
+                            shine.setAttribute("cy", by - 2);
+                            shine.setAttribute("rx", 1.5);
+                            shine.setAttribute("ry", 1);
+                            shine.setAttribute("fill", "rgba(255,255,255,0.7)");
+                            shine.setAttribute("transform", `rotate(-45, ${bx}, ${by})`);
+
+                            berryGroup.appendChild(berry);
+                            berryGroup.appendChild(shine);
+                        }
+                        berriesLayer.appendChild(berryGroup);
+                    }
+                }
+            }
+            
+            triggerAnimations();
+        }
+
+        function triggerAnimations() {
+            // 1. Draw Branches
+            const branches = document.querySelectorAll('.branch-path');
+            branches.forEach((branch, idx) => {
+                setTimeout(() => {
+                    branch.style.strokeDashoffset = '0';
+                }, idx * 100);
+            });
+
+            // 2. Scale up leaves
+            const leaves = document.querySelectorAll('.leaf-group');
+            leaves.forEach(leaf => {
+                // We set the transform in CSS/JS logic, but we need to update the scale in the transform string
+                // The easiest way with complex transforms is to use a class that overrides it or manual replacement
+                // Here we simply replace scale(0) with scale(var)
+                requestAnimationFrame(() => {
+                    const currentTransform = leaf.getAttribute("transform");
+                    const targetScale = 0.8 + Math.random() * 0.4; // Varying leaf sizes
+                    const newTransform = currentTransform.replace("scale(0)", `scale(${targetScale})`);
+                    leaf.setAttribute("transform", newTransform);
+                    leaf.style.opacity = "1";
+                });
+            });
+
+            // 3. Scale up flowers
+            const flowers = document.querySelectorAll('.flower-group');
+            flowers.forEach(fg => {
+                requestAnimationFrame(() => {
+                    const currentTransform = fg.getAttribute("transform");
+                    const newTransform = currentTransform.replace("scale(0)", "scale(1)");
+                    fg.setAttribute("transform", newTransform);
+                    fg.style.opacity = "1";
+                });
+            });
+
+            // 4. Scale up berries
+            const berries = document.querySelectorAll('.berry-group');
+            berries.forEach(bg => {
+                requestAnimationFrame(() => {
+                    const currentTransform = bg.getAttribute("transform");
+                    const newTransform = currentTransform.replace("scale(0)", "scale(1)");
+                    bg.setAttribute("transform", newTransform);
+                    bg.style.opacity = "1";
+                });
+            });
+        }
+    </script>
+</body>
+</html>
